@@ -30,8 +30,6 @@ const MAX_MEDIA_BYTES: usize = 25 * 1024 * 1024;
 pub struct Manifest {
     #[serde(default)]
     pub announcements: Vec<Announcement>,
-    #[serde(default)]
-    pub megaphones: Vec<crate::megaphones::ManifestMegaphone>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -244,16 +242,6 @@ pub async fn manifest(client: &reqwest::Client) -> anyhow::Result<Manifest> {
 /// A note in the first of `locales` it's written in.
 pub async fn note(client: &reqwest::Client, uuid: &str, locales: &[String]) -> anyhow::Result<Note> {
     localized::<Note>(client, uuid, locales, |n| &n.uuid).await.map(|(note, _)| note)
-}
-
-/// A megaphone's words in the first of `locales` it's written in, and that
-/// locale (megaphones share the notes' paths).
-pub async fn megaphone_text(
-    client: &reqwest::Client,
-    uuid: &str,
-    locales: &[String],
-) -> anyhow::Result<(crate::megaphones::MegaphoneText, String)> {
-    localized::<crate::megaphones::MegaphoneText>(client, uuid, locales, |m| &m.uuid).await
 }
 
 async fn localized<T: serde::de::DeserializeOwned>(

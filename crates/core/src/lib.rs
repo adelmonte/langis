@@ -41,7 +41,6 @@ pub mod edits;
 pub mod long_text;
 pub mod release_notes;
 pub mod call_survey;
-pub mod megaphones;
 pub mod remote_config;
 pub mod video;
 pub mod message_requests;
@@ -715,9 +714,6 @@ pub enum Command {
     /// (`AccountRecord.automaticKeyVerificationDisabled`). Off forgets what
     /// was verified.
     SetKeyTransparencyDisabled(bool),
-    /// A megaphone's button: done with it (donate, finish) or put off
-    /// (snooze). Answered with `Event::Megaphones`.
-    PressMegaphone { id: String, cta: megaphones::MegaphoneCta },
     /// A story was shown: viewed here, on our other devices, and (with
     /// view receipts on) to its author.
     ViewStory { id: i64 },
@@ -1366,8 +1362,6 @@ pub enum Event {
     Connection(ConnectionState),
     /// Conversation list rows changed (title, preview, unread, ...).
     ConversationsChanged,
-    /// Signal's megaphones to show now, highest priority first.
-    Megaphones(Vec<megaphones::MegaphoneView>),
     /// Stories came, went, were viewed or replied to.
     StoriesChanged,
     /// A story's photo or video couldn't be downloaded (Desktop's "Can't

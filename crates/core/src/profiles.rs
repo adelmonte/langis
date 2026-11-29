@@ -227,12 +227,6 @@ pub(crate) async fn fetch_level_badges(manager: &SignalManager) -> anyhow::Resul
     Ok(level_badges(&config))
 }
 
-/// Whether their profile has donor badges (what Desktop checks of ours for
-/// a donation megaphone).
-pub(crate) async fn has_badges(manager: &SignalManager, aci: Aci, key: ProfileKey) -> anyhow::Result<bool> {
-    Ok(!fetch(manager, aci, key).await?.profile.badges.is_empty())
-}
-
 /// Downloads and decrypts the photo at `path` with their profile key.
 pub(crate) async fn download_avatar(manager: &SignalManager, path: &str, key: ProfileKey) -> anyhow::Result<Vec<u8>> {
     let service = crate::storage::push_service(manager)?;

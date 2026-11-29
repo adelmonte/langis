@@ -119,8 +119,6 @@ impl PhotoOutcome {
 }
 
 /// Images up to this size are downloaded as soon as they arrive.
-/// When this device was linked (unix millis).
-const SETTING_DEVICE_CREATED: &str = "device.created_at";
 /// "1" while the history transfer after linking hasn't finished.
 const SETTING_HISTORY_PENDING: &str = "history.pending";
 /// `avatar.checked.<service id>`: when we last fetched their profile for
@@ -521,11 +519,8 @@ struct Actor {
     receiver: RefCell<Option<tokio::task::JoinHandle<()>>>,
     /// Fetches release notes into the Signal chat.
     release_notes: RefCell<Option<tokio::task::JoinHandle<()>>>,
-    /// Shows megaphones; notified when they change.
-    megaphones: RefCell<Option<tokio::task::JoinHandle<()>>>,
     /// Desktop's unread reminder service, hourly.
     unread_reminders: RefCell<Option<tokio::task::JoinHandle<()>>>,
-    megaphone_check: tokio::sync::Notify,
     /// Stories being sent, recipient by recipient.
     story_jobs: RefCell<HashMap<u64, stories::StoryJob>>,
     next_story_job: std::cell::Cell<u64>,
@@ -702,9 +697,7 @@ pub(crate) async fn run(
         profile_fetches: RefCell::default(),
         receiver: RefCell::new(None),
         release_notes: RefCell::new(None),
-        megaphones: RefCell::new(None),
         unread_reminders: RefCell::new(None),
-        megaphone_check: tokio::sync::Notify::new(),
         story_expiry_task: RefCell::new(None),
         story_jobs: RefCell::new(HashMap::new()),
         next_story_job: std::cell::Cell::new(0),
@@ -940,8 +933,6 @@ impl Actor {
             if let Some(key) = manager.registration_data().media_root_backup_key() {
                 self.set_media_root_key(Some(key)).await;
             }
-            // Desktop's device age, for a donation megaphone's condition.
-            let _ = self.db.set_setting(SETTING_DEVICE_CREATED, &now_millis().to_string()).await;
             self.kt_linked().await;
         }
         // The history transfer, also resumed if the app quit during it.
@@ -960,10 +951,6 @@ impl Actor {
         // Release notes for the Signal chat, as Desktop fetches them.
         let task = tokio::task::spawn_local(self.clone().release_notes_loop(phone_for_notes));
         if let Some(old) = self.release_notes.borrow_mut().replace(task) {
-            old.abort();
-        }
-        let task = tokio::task::spawn_local(self.clone().megaphone_loop());
-        if let Some(old) = self.megaphones.borrow_mut().replace(task) {
             old.abort();
         }
         let task = tokio::task::spawn_local(self.clone().story_expiry_loop());
@@ -1248,7 +1235,6 @@ impl Actor {
                 Command::CancelKeyTransparency => self.cancel_key_transparency(),
                 Command::SetKeyTransparencyDisabled(disabled) => self.set_key_transparency_disabled(disabled).await,
                 Command::SetVerified { conversation, verified } => self.set_verified(conversation, verified).await,
-                Command::PressMegaphone { id, cta } => self.press_megaphone(id, cta).await,
                 Command::ViewStory { id } => self.view_story(id).await,
                 Command::FetchStory { id } => self.fetch_story(id).await,
                 Command::RetryStory { id } => self.retry_story(id).await,

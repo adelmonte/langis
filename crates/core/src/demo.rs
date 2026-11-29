@@ -981,17 +981,6 @@ pub(crate) async fn run(db: AppDb, data_dir: PathBuf, mut commands: mpsc::Unboun
     crate::backups::seed_demo(&db, chrono::Utc::now().timestamp_millis()).await;
     emit(Event::BackupMediaDownload(crate::backups::download_status(&db, false).await));
     emit(Event::FavoriteStickerIds(crate::stickers::favorite_sticker_ids(&db).await.unwrap_or_default()));
-    // A made-up megaphone, with a drawn image.
-    let megaphone_image = data_dir.join("attachments").join("demo-megaphone.png");
-    let mut megaphone = (write_demo_sticker(&megaphone_image, 0.62).is_ok()).then(|| crate::megaphones::MegaphoneView {
-        id: "demo-megaphone".into(),
-        title: "A banner from Signal".into(),
-        body: "Signal's megaphones show here, under your chats.".into(),
-        image_path: megaphone_image.to_string_lossy().into_owned(),
-        primary: Some((crate::megaphones::MegaphoneCta::Finish, "Got it".into())),
-        secondary: Some((crate::megaphones::MegaphoneCta::Snooze, "Not now".into())),
-    });
-    emit(Event::Megaphones(megaphone.clone().into_iter().collect()));
     // A pretend call: (the call, when it started, whether it connected).
     let call: std::rc::Rc<std::cell::RefCell<Option<(crate::CallUpdate, i64, bool)>>> = Default::default();
 
@@ -2391,12 +2380,6 @@ pub(crate) async fn run(db: AppDb, data_dir: PathBuf, mut commands: mpsc::Unboun
                 let for_everyone = for_everyone && author.is_none();
                 if db.remove_story_reply(story, author.as_deref(), sent_at, for_everyone).await.unwrap_or(false) {
                     emit(Event::StoriesChanged);
-                }
-            }
-            Command::PressMegaphone { id, .. } => {
-                if megaphone.as_ref().is_some_and(|m| m.id == id) {
-                    megaphone = None;
-                    emit(Event::Megaphones(Vec::new()));
                 }
             }
             Command::SetVerified { conversation, verified } => {
